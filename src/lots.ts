@@ -61,6 +61,25 @@ export function blockLots(block: number, rings: Rings): Lot[] {
   return lots;
 }
 
+/** Deterministic per-lot pick from a palette (unsigned: `>>` once gave negative indices and white roofs). */
+export function pick<T>(key: string, list: readonly T[], salt = 0): T {
+  let h = 2166136261 ^ salt;
+  for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return list[(h >>> 0) % list.length];
+}
+
+/** Which side of the lot faces the street: the side whose midpoint is nearest the block edge. */
+export function front(l: Lot, rings: Rings): { f: V2; alongI: boolean } {
+  const opts: [V2, boolean][] = [[l.ay, false], [[-l.ay[0], -l.ay[1]], false], [l.ax, true], [[-l.ax[0], -l.ax[1]], true]];
+  let best = opts[0], bd = Infinity;
+  for (const o of opts) {
+    const p: V2 = [l.c[0] + (o[0][0] * CELL) / 2, l.c[1] + (o[0][1] * CELL) / 2];
+    const d = inPoly(p, rings) ? distToEdges(p, rings) : 0;
+    if (d < bd) { bd = d; best = o; }
+  }
+  return { f: best[0], alongI: best[1] };
+}
+
 // ---------- growth rules ----------
 export type Roof = 'gable' | 'tower';
 export interface House { floors: number; roof: Roof; arch: boolean; ridgeAlongJ: boolean }
@@ -83,10 +102,10 @@ export function tap(l: Lot, houses: Map<string, House>): House {
   } else {
     h = { ...cur, floors: Math.min(MAX_FLOORS, cur.floors + 1) };
   }
-  // tower: a house that stands 2+ floors over every neighbour and has 4+ floors gets a spire
+  // tower: a 5-floor house standing 2+ floors over its neighbours (it needs at least one) gets a spire
   const around = [get(-1, 0), get(1, 0), get(0, -1), get(0, 1)];
   const maxN = Math.max(0, ...around.map((a) => a?.floors ?? 0));
-  if (cur && h.floors >= 4 && h.floors - maxN >= 2) h.roof = 'tower';
+  if (cur && h.floors >= MAX_FLOORS && maxN > 0 && h.floors - maxN >= 2) h.roof = 'tower';
   // ridge runs along the row: follow whichever axis has neighbours (street-parallel by default)
   h.ridgeAlongJ = !(get(-1, 0) || get(1, 0)) && !!(get(0, -1) || get(0, 1));
   houses.set(l.key, h);

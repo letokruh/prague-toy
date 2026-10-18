@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import {
   Fn, vec2, vec3, float, color, uniform, time, positionWorld, cameraPosition, normalView, positionViewDirection,
-  normalize, dot, max, pow, mix, cos, reflect, smoothstep, mx_noise_float,
+  normalize, dot, max, pow, mix, cos, reflect, smoothstep, distance, mx_noise_float,
 } from 'three/tsl';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { decode, type Rings } from './lots.ts';
@@ -28,7 +28,7 @@ const skyColor = Fn(([dir]: [any]) => { // eslint-disable-line
 export function clay(opts: { color?: THREE.ColorRepresentation; vertexColors?: boolean; ao?: boolean; rim?: number; mottle?: number } = {}) {
   const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0, vertexColors: !!opts.vertexColors });
   const base = color(new THREE.Color(opts.color ?? '#ffffff'));
-  const mot = mx_noise_float(positionWorld.mul(0.9)).mul(opts.mottle ?? 0.05).add(mx_noise_float(positionWorld.mul(0.12)).mul(0.04)).add(1);
+  const mot = mx_noise_float(positionWorld.mul(2.4)).mul(opts.mottle ?? 0.05).add(mx_noise_float(positionWorld.mul(0.12)).mul(0.04)).add(1);
   const ao = opts.ao ? smoothstep(PLINTH, PLINTH + 3, positionWorld.y).mul(0.3).add(0.7) : float(1);
   m.colorNode = base.mul(mot).mul(ao);
   const ndv = max(dot(normalView, positionViewDirection), 0);
@@ -44,7 +44,7 @@ function shapesOf(rings: Rings): THREE.Shape {
 // board (x east, y north) lies in XY; rotate so that y -> -z (north is -Z in three)
 const flat = (g: THREE.BufferGeometry) => g.rotateX(-Math.PI / 2);
 
-export interface Board { blocks: { id: number; built: number; r: number[][] }[]; water: number[][][]; land: number[][][]; squares: { name: string | null; r: number[][] }[]; bridge: number[][]; landmarks: Record<string, [number, number]>; rect: { x0: number; x1: number; y0: number; y1: number }; credit: string }
+export interface Board { blocks: { id: number; built: number; r: number[][] }[]; water: number[][][]; land: number[][][]; squares: { name: string | null; r: number[][] }[]; bridge: number[][]; deck: number[]; landmarks: Record<string, [number, number]>; rect: { x0: number; x1: number; y0: number; y1: number }; credit: string }
 
 export function buildWorld(scene: THREE.Scene, board: Board) {
   // sky dome + fog in the horizon colour, so the board edge melts into haze
@@ -70,7 +70,7 @@ export function buildWorld(scene: THREE.Scene, board: Board) {
 
   // land (streets): cardboard slab with rounded banks
   const landGeo = new THREE.ExtrudeGeometry(board.land.map((p) => shapesOf(decode(p))), { depth: LAND_DEPTH, bevelEnabled: true, bevelThickness: 0.5, bevelSize: 0.5, bevelSegments: 2, curveSegments: 1 });
-  const land = new THREE.Mesh(flat(landGeo).translate(0, -LAND_DEPTH - 0.5 + 0, 0), clay({ color: '#bfa98d', mottle: 0.03, rim: 0.05 }));
+  const land = new THREE.Mesh(flat(landGeo).translate(0, -LAND_DEPTH - 0.5 + 0, 0), clay({ color: '#a68b6e', mottle: 0.04, rim: 0.05 }));
   land.receiveShadow = true; land.position.y = 0;
   scene.add(land);
 
@@ -81,20 +81,26 @@ export function buildWorld(scene: THREE.Scene, board: Board) {
   scene.add(blocks);
 
   // squares: pale paper cobbles; the two named ones a touch warmer
-  const sqMat = clay({ color: '#eadcc0', mottle: 0.02, rim: 0.03 });
+  const sqMat = clay({ color: '#e4cfa8', mottle: 0.05, rim: 0.03 });
   sqMat.colorNode = sqMat.colorNode!.mul(mx_noise_float(positionWorld.xz.mul(1.6)).abs().mul(-0.12).add(1));
   const squares = new THREE.Mesh(flat(new THREE.ShapeGeometry(board.squares.map((s) => shapesOf(decode(s.r))))).translate(0, 0.06, 0), sqMat);
   squares.receiveShadow = true;
   scene.add(squares);
 
-  // Charles Bridge: OSM outline (piers + cutwaters) as the stone base, a straight deck between the two towers on top
+  // Charles Bridge: OSM outline (piers + cutwaters) as the stone base, a 10 m deck along the OSM footway centreline on top
   const stone = clay({ color: '#b2a28e', mottle: 0.08 });
   const pierGeo = new THREE.ExtrudeGeometry([shapesOf(decode(board.bridge))], { depth: 1.2, bevelEnabled: true, bevelThickness: 0.3, bevelSize: 0.3, bevelSegments: 1, curveSegments: 1 });
   const piers = new THREE.Mesh(flat(pierGeo).translate(0, WATER_Y - 0.4, 0), stone);
   const [ox, oy] = board.landmarks.oldTownBridgeTower, [lx, ly] = board.landmarks.lesserTownBridgeTower;
-  const span = Math.hypot(ox - lx, oy - ly), bridgeAngle = Math.atan2(oy - ly, ox - lx);
-  const deck = new THREE.Mesh(new RoundedBoxGeometry(span, 1.6, 10, 2, 0.5), stone);
-  deck.position.set((ox + lx) / 2, 0.9, -(oy + ly) / 2); deck.rotation.y = bridgeAngle;
+  const bridgeAngle = Math.atan2(oy - ly, ox - lx);
+  const cl = decode([board.deck])[0], left: THREE.Vector2[] = [], right: THREE.Vector2[] = [];
+  cl.forEach((q, i) => {
+    const a = cl[Math.max(0, i - 1)], b = cl[Math.min(cl.length - 1, i + 1)], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const nx = -(b[1] - a[1]) / len * 5, ny = (b[0] - a[0]) / len * 5;
+    left.push(new THREE.Vector2(q[0] + nx, q[1] + ny)); right.unshift(new THREE.Vector2(q[0] - nx, q[1] - ny));
+  });
+  const deckGeo = new THREE.ExtrudeGeometry(new THREE.Shape([...left, ...right]), { depth: 1.6, bevelEnabled: true, bevelThickness: 0.3, bevelSize: 0.3, bevelSegments: 2, curveSegments: 1 });
+  const deck = new THREE.Mesh(flat(deckGeo).translate(0, -0.2, 0), stone);
   const bridge = new THREE.Group(); bridge.add(piers, deck);
   for (const m of [piers, deck]) m.castShadow = m.receiveShadow = true;
   scene.add(bridge);
@@ -121,7 +127,8 @@ export function buildWorld(scene: THREE.Scene, board: Board) {
     let sx: any = float(0), sz: any = float(0);
     for (const [dx, dz, L, A, c] of WAVES) {
       const d = new THREE.Vector2(dx, dz).normalize(), k = (2 * Math.PI) / L;
-      const g = cos(dot(p, vec2(d.x, d.y)).mul(k).sub(time.mul(c * k))).mul(A);
+      const fade = L < 4 ? float(1).sub(smoothstep(80, 350, distance(cameraPosition, positionWorld))) : float(1); // no moiré far away
+      const g = cos(dot(p, vec2(d.x, d.y)).mul(k).sub(time.mul(c * k))).mul(fade.mul(A));
       sx = sx.add(g.mul(d.x)); sz = sz.add(g.mul(d.y));
     }
     const flow = mx_noise_float(vec3(p.x.mul(0.08), p.y.mul(0.02).add(time.mul(0.05)), time.mul(0.05))).mul(0.06);
@@ -129,7 +136,7 @@ export function buildWorld(scene: THREE.Scene, board: Board) {
     const v = normalize(cameraPosition.sub(positionWorld));
     const fres = pow(float(1).sub(max(dot(n, v), 0)), 5).mul(0.85).add(0.06);
     const r = reflect(v.negate(), n);
-    const body = mix(color('#3e6c73'), color('#6f9c93'), smoothstep(-0.05, 0.05, flow));
+    const body = mix(color('#4f8082'), color('#6f9c93'), smoothstep(-0.14, 0.14, flow));
     const spec = pow(max(dot(r, uSun), 0), 220).mul(3);
     return mix(body, skyColor(normalize(vec3(r.x, max(r.y, 0.02), r.z))), fres).add(color(SUN).mul(spec));
   })();

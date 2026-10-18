@@ -1,7 +1,7 @@
 // Self-test for src/lots.ts against the real board (founder case 5: houses only inside blocks).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { blockLots, decode, inPoly, tap, CELL, INSET, MAX_FLOORS, type House, type Lot, type V2 } from '../src/lots.ts';
+import { blockLots, decode, inPoly, pick, tap, CELL, INSET, MAX_FLOORS, type House, type Lot, type V2 } from '../src/lots.ts';
 
 const board = JSON.parse(fs.readFileSync(new URL('../public/board.json', import.meta.url), 'utf8'));
 const water = board.water.map(decode);
@@ -31,9 +31,13 @@ const lot = (i: number, j = 0): Lot => ({ key: `0:${i}:${j}`, block: 0, i, j, c:
 const hs = new Map<string, House>();
 assert.equal(tap(lot(0), hs).floors, 1, 'first tap raises a 1-floor house');
 assert.equal(tap(lot(0), hs).floors, 2, 'second tap adds a floor');
-assert.equal(tap(lot(0), hs).roof, 'gable', 'a 3-floor house is still gabled');
-assert.equal(tap(lot(0), hs).roof, 'tower', 'a lone house reaching 4 floors becomes a tower');
-assert.deepEqual(tap(lot(0), hs), hs.get('0:0:0'), 'a tower is finished');
+for (let k = 0; k < 5; k++) tap(lot(0), hs);
+assert.equal(hs.get('0:0:0')!.roof, 'gable', 'a lone house stays gabled even at 5 floors');
+tap(lot(1), hs); tap(lot(1), hs);
+const twr = new Map<string, House>([['0:1:0', { floors: 2, roof: 'gable', arch: false, ridgeAlongJ: false }]]);
+for (let k = 0; k < 5; k++) tap(lot(0), twr);
+assert.equal(twr.get('0:0:0')!.roof, 'tower', 'a 5-floor house 2+ floors over its neighbour becomes a tower');
+assert.deepEqual(tap(lot(0), twr), twr.get('0:0:0'), 'a tower is finished');
 const row = new Map<string, House>();
 for (let k = 0; k < 2; k++) { tap(lot(0), row); tap(lot(2), row); }
 const gate = tap(lot(1), row);
@@ -42,4 +46,7 @@ for (let k = 0; k < 10; k++) tap(lot(5), row), tap(lot(6), row);
 assert.ok(row.get('0:5:0')!.floors <= MAX_FLOORS, 'floors capped');
 assert.equal(row.get('0:5:0')!.roof, 'gable', 'houses that grow together stay gabled');
 assert.equal(tap(lot(9, 0), new Map([['0:9:1', { floors: 1, roof: 'gable', arch: false, ridgeAlongJ: false } as House]])).ridgeAlongJ, true, 'ridge follows the neighbour axis');
-console.log('ok   growth rules: storey, tower, arch, cap, ridge');
+const pal = ['a', 'b', 'c', 'd'];
+let allLots = 0;
+for (let b = 0; b < blocks.length; b++) for (const l of blockLots(b, blocks[b])) { allLots++; for (const s of [0, 1, 2]) assert.ok(pick(l.key, pal, s) !== undefined, `palette pick defined for ${l.key}`); }
+console.log(`ok   growth rules: storey, tower, arch, cap, ridge; palette defined for all ${allLots} lots`);

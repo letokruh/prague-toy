@@ -105,6 +105,10 @@ async function build() {
   const centroid = (name) => { const g = osm.find((e) => e.tags.name === name).geometry; return [g.reduce((a, q) => a + q.lat, 0) / g.length, g.reduce((a, q) => a + q.lon, 0) / g.length]; };
   P.oldTownBridgeTower = centroid('Staroměstská mostecká věž');
   P.lesserTownBridgeTower = centroid('Malostranská mostecká věž');
+  // deck centreline: OSM pedestrian ways west→east, from tower to tower
+  const way = (id) => osm.find((e) => e.id === id).geometry.map((g) => [g.lat, g.lon]);
+  const deckLL = [P.lesserTownBridgeTower, ...way(132415117), ...way(1234073376).slice(1), ...way(4053134).slice(1), P.oldTownBridgeTower];
+  const deck = deckLL.map((q) => projLL(q).map((n) => Math.round(n * 10)));
 
   const blocks = [];
   for (const f of await layer(LAYERS.blocks)) {
@@ -127,6 +131,7 @@ async function build() {
     land: clean(pc.difference(rectPoly, waterClosed), 0.3, 20).map(enc), // ground = play rect minus water
     squares: squares.map((s) => ({ name: s.name, r: enc(s.rings) })),
     bridge: enc(bridge),
+    deck: deck.flat(), // centreline, dm
   };
   fs.writeFileSync(OUT, JSON.stringify(board));
 }
@@ -156,6 +161,8 @@ function selfTest() {
   // FC2: Charles Bridge spans the water between the two bridge towers
   const bxs = bridge[0].map((p) => p[0]);
   assert(Math.min(...bxs) < L.lesserTownBridgeTower[0] + 30 && Math.max(...bxs) > L.oldTownBridgeTower[0] - 30, 'Charles Bridge reaches both bridge towers');
+  const deckPts = dec([b.deck])[0];
+  assert(deckPts.slice(2, -1).every((q) => inPoly(q, bridge)), 'deck centreline runs inside the bridge outline'); // [1] sits on the outline's end edge
   const overWater = bridge[0].filter((q) => wet(...q)).length / bridge[0].length;
   assert(overWater > 0.4, `Charles Bridge crosses the Vltava (${(overWater * 100).toFixed(0)}% of its outline over water)`);
   // FC3: Kampa is land, cut from Malá Strana by Čertovka (water between Kampa and the Malá Strana bank)
