@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import {
   Fn, vec2, vec3, float, color, uniform, time, positionWorld, cameraPosition, normalView, positionViewDirection,
-  normalize, dot, max, pow, mix, cos, reflect, smoothstep, distance, mx_noise_float,
+  normalize, dot, max, pow, mix, cos, reflect, smoothstep, distance, mx_noise_float, mx_worley_noise_float,
 } from 'three/tsl';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { decode, type Rings } from './lots.ts';
@@ -82,7 +82,7 @@ export function buildWorld(scene: THREE.Scene, board: Board) {
 
   // squares: pale paper cobbles; the two named ones a touch warmer
   const sqMat = clay({ color: '#e4cfa8', mottle: 0.05, rim: 0.03 });
-  sqMat.colorNode = sqMat.colorNode!.mul(mx_noise_float(positionWorld.xz.mul(1.6)).abs().mul(-0.12).add(1));
+  sqMat.colorNode = sqMat.colorNode!.mul(mx_worley_noise_float(positionWorld.xz.mul(0.7)).mul(0.18).add(0.86)); // cobbles
   const squares = new THREE.Mesh(flat(new THREE.ShapeGeometry(board.squares.map((s) => shapesOf(decode(s.r))))).translate(0, 0.06, 0), sqMat);
   squares.receiveShadow = true;
   scene.add(squares);
@@ -106,7 +106,7 @@ export function buildWorld(scene: THREE.Scene, board: Board) {
   scene.add(bridge);
 
   // bridge towers (placeholders until the day-2 module kit): gothic block + steep slate spire
-  const towerMat = clay({ color: '#a8977f', mottle: 0.07, ao: true }), slate = clay({ color: '#4c5560', rim: 0.2 });
+  const towerMat = clay({ color: '#b9a58a', mottle: 0.07, ao: true }), slate = clay({ color: '#66717a', rim: 0.2, ao: true });
   for (const k of ['oldTownBridgeTower', 'lesserTownBridgeTower'] as const) {
     const [x, y] = board.landmarks[k];
     const g = new THREE.Group();
@@ -123,7 +123,7 @@ export function buildWorld(scene: THREE.Scene, board: Board) {
   // [dirX, dirZ, wavelength m, steepness*amp, speed m/s]; river flows north (-Z)
   const WAVES: [number, number, number, number, number][] = [[0.15, -1, 9, 0.07, 1.1], [-0.6, -0.8, 5.3, 0.05, 0.8], [0.8, -0.55, 3.1, 0.04, 0.6], [-0.2, 1, 1.9, 0.025, 0.4]];
   waterMat.colorNode = Fn(() => {
-    const p = positionWorld.xz;
+    const p = positionWorld.xz.add(mx_noise_float(positionWorld.xz.mul(0.03)).mul(6)); // domain warp: no parallel stripes
     let sx: any = float(0), sz: any = float(0);
     for (const [dx, dz, L, A, c] of WAVES) {
       const d = new THREE.Vector2(dx, dz).normalize(), k = (2 * Math.PI) / L;
@@ -131,7 +131,7 @@ export function buildWorld(scene: THREE.Scene, board: Board) {
       const g = cos(dot(p, vec2(d.x, d.y)).mul(k).sub(time.mul(c * k))).mul(fade.mul(A));
       sx = sx.add(g.mul(d.x)); sz = sz.add(g.mul(d.y));
     }
-    const flow = mx_noise_float(vec3(p.x.mul(0.08), p.y.mul(0.02).add(time.mul(0.05)), time.mul(0.05))).mul(0.06);
+    const flow = mx_noise_float(vec3(p.x.mul(0.08), p.y.mul(0.02).add(time.mul(0.05)), time.mul(0.05))).mul(0.12);
     const n = normalize(vec3(sx.negate().add(flow), 1, sz.negate()));
     const v = normalize(cameraPosition.sub(positionWorld));
     const fres = pow(float(1).sub(max(dot(n, v), 0)), 5).mul(0.85).add(0.06);

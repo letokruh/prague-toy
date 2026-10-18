@@ -158,8 +158,8 @@ document.getElementById('credit')!.textContent = 'data base © IPR Praha · Karl
 // ---------- views (also used by the screenshot script) ----------
 // three coords: x = east, z = south. Portrait phone: look across the river so it runs left-right.
 const VIEWS: Record<string, [number[], number[]]> = {
-  start: [[420, 160, 100], [100, 0, 20]], // from Old Town (east) over the bridge to Malá Strana
-  bridge: [[300, 60, 85], [-80, 0, 15]], // low behind Old Town Bridge Tower, along Charles Bridge
+  start: [[420, 160, 125], [100, 0, 45]], // from Old Town (east) over the bridge to Malá Strana
+  bridge: [[300, 75, 115], [20, 0, 10]], // low behind Old Town Bridge Tower, along Charles Bridge
   oldtown: [[600, 230, 120], [731, 0, -105]], // Old Town Square from the south-west
   kampa: [[-20, 180, 380], [-200, 0, 170]], // Kampa and Čertovka from the river
 };
@@ -196,6 +196,7 @@ Object.assign(window, {
     backend, setView, lots: () => [...lots.keys()], tapLot: (k: string) => tapLot(lots.get(k)!),
     fps: () => (frames.length > 1 ? ((frames.length - 1) * 1000) / (frames.at(-1)! - frames[0]) : 0),
     houses: () => houses.size,
+    towers: () => [...houses.values()].filter((h) => h.roof === 'tower').length,
     built: (k: string) => houses.has(k),
     screenOf: (k: string) => { const l = lots.get(k)!; return screenOfBoard(l.c[0], l.c[1], PLINTH); },
     screenOfBoard,
