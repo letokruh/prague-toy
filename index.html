@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#f3d2ae" />
+  <title>Praha z hlíny</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #f3d2ae; touch-action: none; -webkit-user-select: none; user-select: none; }
+    canvas { display: block; touch-action: none; }
+    .tag { position: fixed; left: 50%; transform: translateX(-50%); font: 600 15px/1.3 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; color: #5a3d2b; background: #fbeedccc; border-radius: 14px; padding: 6px 12px; pointer-events: none; white-space: nowrap; }
+    #hint { top: calc(env(safe-area-inset-top) + 14px); transition: opacity .6s; }
+    #compass { position: fixed; right: 12px; top: calc(env(safe-area-inset-top) + 10px); width: 44px; height: 44px; pointer-events: none; }
+    #needle { transform-origin: 0 0; transform-box: view-box; }
+    #credit { bottom: calc(env(safe-area-inset-bottom) + 8px); font-size: 10.5px; font-weight: 500; padding: 3px 9px; border-radius: 9px; opacity: .85; }
+  </style>
+</head>
+<body>
+  <div id="hint" class="tag">Ťukni na blok · Tap a block</div>
+  <div id="credit" class="tag">data base © IPR Praha</div>
+  <svg id="compass" viewBox="-20 -20 40 40" aria-label="sever / north"><circle r="19" fill="#fbeedccc"/><g id="needle"><path d="M0-9 5 7 0 4-5 7Z" fill="#c2553a"/><text y="-11" text-anchor="middle" font-size="9" font-weight="800" font-family="system-ui" fill="#5a3d2b">S</text></g></svg>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
