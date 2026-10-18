@@ -29,3 +29,33 @@ Newest last. Each entry: what, why, and what would change it.
 11. **Controls: three's MapControls.** One finger pans, two fingers zoom and rotate, the tilt is clamped, and the target is clamped to the board. A tap is a press shorter than 450 ms that moves less than 10 px. Taps on streets, squares or water do nothing; the tap must land on a block within 14 m of a lot.
 12. **Portrait camera: 55° vertical FOV in portrait (42° in landscape), and the opening view looks west from Old Town across the bridge to Malá Strana.** A view from the south made the river fill a 390 px wide screen. A small compass ("S" = sever) helps keep the bearings.
 13. **Houses are one merged mesh each, with vertex colours and a shared material.** 1,661 houses ran at 60 fps headless (Mac GPU, WebGPU). On a phone the draw-call count is the risk. A BatchedMesh is the upgrade path if Pavol's iPhone drops below 30 fps.
+14. **Critic round 1 (Opus, read-only) found 3 code bugs.**
+    - About 38% of roofs came out white: a signed `>>` on the FNV hash gave negative palette indices. The fix is `pick()` in `lots.ts` with `>>>`, and a test that every lot resolves to a palette entry.
+    - The bridge view was clamped by `maxPolarAngle`. `setView` now logs an error when clamped, and the shots script fails on any page error.
+    - The deck was a straight box between the towers while the real bridge bends. It is now a 10 m strip along the OSM pedestrian centreline, and the board self-test asserts it lies inside the outline.
+15. **Readability for a child.**
+    - Empty lots show clay dimples.
+    - Streets are darker than the plinths.
+    - The start view is closer, and `shots.mjs` fails if adjacent lots are under 28 CSS px apart (now 29.9).
+    - Only real pointer taps hide the hint.
+    - Doors face the street.
+    - The compass is a red/cream needle with no letter, because "S" means north in Czech and south in English.
+16. **Spires need 5 floors, a neighbour, and 2+ floors over every neighbour.** They are verdigris (#6f9a86), like Prague's copper roofs, instead of near-black slate.
+17. **Water:** the wave domain is warped by low-frequency noise, so the 9 m and 5 m waves don't read as parallel stripes. Waves shorter than 4 m fade beyond 80–350 m to avoid moiré. **Squares:** Worley cobbles.
+18. **Taste calls for Pavol, left as IPR has them:**
+    - Kampa park is an IPR block, so it takes houses.
+    - The empty-lot dimples may read as holes.
+    - The bridge towers are placeholder boxes until the day-2 kit.
+19. **Not done on day 1:**
+    - No phone fps yet; headless Chromium is vsync-capped at 60 on a Mac GPU, so its number is not a phone number.
+    - No sound.
+    - No undo or long-press demolish.
+    - No BatchedMesh.
+    - The Castle and Petřín are off-board (Petřín has no IPR blocks, so it renders as bare street-coloured ground).
+20. **Critic round 3:**
+    - No founder case failed.
+    - Applied: stronger cobbles (Worley 1.2 / 0.28) and faint noise cloud bands in the sky.
+    - The critic's bridge-view numbers clipped the foreground twice. The view is now set from geometry: on the bridge axis, 120 m behind the Old Town Bridge Tower, 70 m up, aimed 220 m along the bridge.
+    - The critic's verdict: it reads as a warm painted toy diorama on cardboard, no longer plastic or grey boxes. At phone distance the houses still look like smooth vinyl, so the handmade feel has to come from the day-2 Blender kit (irregular edges, thumbprints).
+21. **Build:** first load is 1.01 MB raw, about 280 KB gzipped (JS 962 KB / 261 KB gz, board 46 KB / 19 KB gz, HTML 2 KB). That is far under the 5 MB kill line.
+22. **Deploy:** Cloudflare Pages project `prague-toy` was created with production branch `main`, which has no deployment. The day-1 build went to branch `day1`, which is a preview. `shots.mjs` passes against the deployed URL. Production stays empty until Pavol says otherwise.

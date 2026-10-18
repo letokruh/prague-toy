@@ -159,7 +159,7 @@ document.getElementById('credit')!.textContent = 'data base © IPR Praha · Karl
 // three coords: x = east, z = south. Portrait phone: look across the river so it runs left-right.
 const VIEWS: Record<string, [number[], number[]]> = {
   start: [[420, 160, 125], [100, 0, 45]], // from Old Town (east) over the bridge to Malá Strana
-  bridge: [[300, 75, 115], [20, 0, 10]], // low behind Old Town Bridge Tower, along Charles Bridge
+  bridge: [[316, 70, 81], [-12, 0, -7]], // on the bridge axis, 120 m behind Old Town Bridge Tower
   oldtown: [[600, 230, 120], [731, 0, -105]], // Old Town Square from the south-west
   kampa: [[-20, 180, 380], [-200, 0, 170]], // Kampa and Čertovka from the river
 };

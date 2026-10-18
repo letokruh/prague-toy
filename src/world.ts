@@ -19,7 +19,8 @@ const HORIZON = new THREE.Color('#f3d2ae'), ZENITH = new THREE.Color('#86aed6'),
 const uSun = uniform(SUN_DIR);
 const skyColor = Fn(([dir]: [any]) => { // eslint-disable-line
   const h = max(dir.y, 0);
-  const base = mix(color(HORIZON), color(ZENITH), pow(h, 0.55));
+  const clouds = mx_noise_float(dir.xz.div(dir.y.add(0.15)).mul(1.2)).mul(0.05).mul(smoothstep(0.0, 0.15, dir.y)); // faint cloud bands
+  const base = mix(color(HORIZON), color(ZENITH), pow(h, 0.55)).add(clouds);
   const s = max(dot(dir, uSun), 0);
   return base.add(color(SUN).mul(pow(s, 6).mul(0.35))).add(color(SUN).mul(pow(s, 900).mul(4)));
 });
@@ -82,7 +83,7 @@ export function buildWorld(scene: THREE.Scene, board: Board) {
 
   // squares: pale paper cobbles; the two named ones a touch warmer
   const sqMat = clay({ color: '#e4cfa8', mottle: 0.05, rim: 0.03 });
-  sqMat.colorNode = sqMat.colorNode!.mul(mx_worley_noise_float(positionWorld.xz.mul(0.7)).mul(0.18).add(0.86)); // cobbles
+  sqMat.colorNode = sqMat.colorNode!.mul(mx_worley_noise_float(positionWorld.xz.mul(1.2)).mul(0.28).add(0.8)); // cobbles
   const squares = new THREE.Mesh(flat(new THREE.ShapeGeometry(board.squares.map((s) => shapesOf(decode(s.r))))).translate(0, 0.06, 0), sqMat);
   squares.receiveShadow = true;
   scene.add(squares);
