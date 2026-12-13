@@ -59,3 +59,10 @@ Newest last. Each entry: what, why, and what would change it.
     - The critic's verdict: it reads as a warm painted toy diorama on cardboard, no longer plastic or grey boxes. At phone distance the houses still look like smooth vinyl, so the handmade feel has to come from the day-2 Blender kit (irregular edges, thumbprints).
 21. **Build:** first load is 1.01 MB raw, about 280 KB gzipped (JS 962 KB / 261 KB gz, board 46 KB / 19 KB gz, HTML 2 KB). That is far under the 5 MB kill line.
 22. **Deploy:** Cloudflare Pages project `prague-toy` was created with production branch `main`, which has no deployment. The day-1 build went to branch `day1`, which is a preview. `shots.mjs` passes against the deployed URL. Production stays empty until Pavol says otherwise.
+23. **Public repo, perf and looks pass (13 Dec 2026).** Pavol asked for a public repo and a pass on smoothness and looks.
+    - Houses are drawn as one merged mesh per block (107) instead of one mesh per house: a seeded town went from about 3,400 draw calls (houses plus their shadow pass) to 146. A growing house is its own mesh until its animation ends.
+    - Windows and doors are plain boxes: the rounded ones had 9x the vertices for a 1 m part. Town triangles fell to about 0.9 M.
+    - The shadow map is redrawn only when houses change or the view moves 40 m, not every frame.
+    - Dynamic resolution: below 45 fps the pixel ratio steps down by 0.25, to 1x at least.
+    - Looks: squash-and-stretch when a house grows, brick chimneys on 3 in 5 gable roofs, a soft warm vignette.
+    - Measured on the mini (WebGPU, `__toy.bench()`): town frame 2.4 → 1.7 ms, a tap 1.9 → 1.0 ms. Headless Chromium on the mini caps rAF at 16 fps even on a blank page, so its fps is no measure. The phone number is still unmeasured.
