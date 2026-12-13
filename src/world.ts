@@ -61,6 +61,7 @@ export function buildWorld(scene: THREE.Scene, board: Board) {
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -260, right: 260, top: 260, bottom: -260, near: 1, far: 1400 });
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = 4;
+  sun.shadow.autoUpdate = false; // main.ts sets needsUpdate when houses or the view move
   scene.add(sun, sun.target);
   scene.add(new THREE.HemisphereLight('#c3d6ef', '#c7a07a', 1.25));
 
